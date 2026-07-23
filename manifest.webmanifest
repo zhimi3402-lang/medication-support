@@ -1,0 +1,12 @@
+{
+  "name": "服薬サポート",
+  "short_name": "服薬サポート",
+  "description": "服薬チェック、頓服記録、通院日、カレンダーをまとめて管理するシンプルな服薬サポートアプリ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#f7f8fb",
+  "lang": "ja",
+  "orientation": "portrait-primary"
+}

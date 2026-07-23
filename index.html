@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f8fb">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="服薬サポート">
+<title>服薬サポート</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#52647a;--ok:#dff4e7;--warn:#fff1c7;--bad:#fde2e2;--pill:#edf2f7}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--text)}
+.app{max-width:980px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.top h1{font-size:24px;margin:0}.date{color:var(--muted)}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 4px 16px rgba(0,0,0,.035);margin-bottom:16px}
+h2{font-size:18px;margin:0 0 14px}.med-row{display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.med-row:last-child{border:0}
+.med-main{display:flex;align-items:center;gap:12px}.time{font-weight:700}.sub{font-size:13px;color:var(--muted);margin-top:2px}
+button{font:inherit;border:0;border-radius:12px;padding:10px 14px;cursor:pointer}.check{background:var(--pill);min-width:92px}.check.done{background:var(--ok);font-weight:700}.primary{background:#2f4858;color:white;font-weight:700}.secondary{background:#eef1f5}.danger{background:#fff0f0;color:#9b2c2c}
+.prn{display:flex;gap:10px;flex-wrap:wrap}.big{font-size:17px;padding:14px 18px}.notice{padding:13px;border-radius:12px;background:#f2f5f8;margin-top:10px}
+.visit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}.visit-info{margin-top:12px;font-weight:600}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.cal-head button{background:#eef1f5}.cal-title{font-weight:800}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dow,.day{min-height:38px;text-align:center;padding:7px 3px;border-radius:9px}.dow{font-size:12px;color:var(--muted);min-height:auto}.sun,.holiday{color:#c0392b}.sat{color:#2563a6}.day{border:1px solid transparent;position:relative}.day.other{opacity:.25}.day.today{border-color:#64748b;font-weight:800}.day.ok{background:var(--ok)}.day.partial{background:var(--warn)}.day.missed{background:var(--bad)}.dot{width:6px;height:6px;background:#596579;border-radius:50%;position:absolute;bottom:3px;left:50%;transform:translateX(-50%)}.holiday-name{font-size:9px;line-height:1.05;margin-top:2px}
+.legend{font-size:12px;color:var(--muted);margin-top:10px}.history{max-height:210px;overflow:auto}.hist-item{padding:9px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}.empty{color:var(--muted);font-size:14px}
+.footer{font-size:12px;color:var(--muted);text-align:center;padding:6px 0 20px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.app{padding:12px}.top{align-items:flex-start;flex-direction:column}.visit-grid{grid-template-columns:1fr}.day{min-height:45px;font-size:13px}.holiday-name{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="top"><div><h1>💊 服薬サポート</h1><div class="date" id="todayLabel"></div></div><button class="secondary" id="notifyBtn">通知を許可</button></div>
+ <div class="grid">
+  <main>
+   <section class="card">
+    <h2>今日の定期薬</h2>
+    <div id="medList"></div>
+    <div class="notice" id="todayStatus"></div>
+   </section>
+   <section class="card">
+    <h2>頓服</h2>
+    <div class="prn"><button class="primary big" id="prnBtn">頓服を飲んだ</button><button class="secondary" id="undoPrn">直前の記録を取消</button></div>
+    <div class="notice" id="prnToday"></div>
+   </section>
+   <section class="card">
+    <div class="cal-head"><button id="prevMonth">‹</button><div class="cal-title" id="calTitle"></div><button id="nextMonth">›</button></div>
+    <div class="calendar" id="calendar"></div>
+    <div class="legend">緑＝すべて服薬　黄＝一部服薬　赤＝飲み忘れ／未完了　●＝頓服記録　祝日＝日本の祝日</div>
+   </section>
+  </main>
+  <aside>
+   <section class="card">
+    <h2>次回の通院</h2>
+    <div class="visit-grid"><div><div class="sub">日付</div><input type="date" id="visitDate"></div><div><div class="sub">時刻</div><input type="time" id="visitTime"></div></div>
+    <div style="margin-top:10px"><div class="sub">メモ（病院名など・任意）</div><input id="visitMemo" placeholder="例：定期受診"></div>
+    <div style="margin-top:10px;display:flex;gap:8px"><button class="primary" id="saveVisit">保存</button><button class="secondary" id="clearVisit">削除</button></div>
+    <div class="visit-info" id="visitInfo"></div>
+   </section>
+   <section class="card">
+    <h2>頓服の履歴</h2>
+    <div id="prnCount" class="notice"></div>
+    <div class="history" id="prnHistory"></div>
+   </section>
+   <section class="card">
+    <h2>服薬時間の設定</h2>
+    <div id="timeSettings"></div>
+    <button class="primary" id="saveTimes" style="margin-top:10px">時間を保存</button>
+    <div class="sub" style="margin-top:8px">このWebアプリを開いている間は、設定時刻を過ぎて未服用なら通知できます。端末を閉じた状態での確実な通知は、将来PWA/ネイティブ通知対応が必要です。</div>
+   </section>
+
+   <section class="card">
+    <h2>データのバックアップ</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="primary" id="exportBtn">バックアップ保存</button>
+      <label class="secondary" style="display:inline-block;padding:10px 14px;border-radius:12px;cursor:pointer">バックアップ復元<input type="file" id="importFile" accept=".json,application/json" style="display:none"></label>
+    </div>
+    <div class="sub" style="margin-top:8px">機種変更やブラウザデータ削除に備えて、定期的な保存がおすすめです。</div>
+   </section>
+
+  </aside>
+ </div>
+ <div class="footer">記録はこの端末のブラウザ内（localStorage）に保存されます。医療判断ではなく、服薬忘れ防止の補助用です。</div>
+</div>
+<script>
+const slots=[["morning","朝","08:00"],["noon","昼","12:00"],["evening","夕","18:00"],["bed","寝る前","22:00"]];
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let meds=load("meds",{}), prn=load("prn",[]), visit=load("visit",{}), times=load("times",Object.fromEntries(slots.map(x=>[x[0],x[2]])));
+const keyDate=d=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return `${y}-${m}-${day}`};
+const todayKey=()=>keyDate(new Date());
+function jpDate(d){return new Intl.DateTimeFormat("ja-JP",{year:"numeric",month:"long",day:"numeric",weekday:"short"}).format(d)}
+$("todayLabel").textContent=jpDate(new Date());
+
+function renderMeds(){
+ const k=todayKey(); meds[k]??={};
+ $("medList").innerHTML=slots.map(([id,label])=>`<div class="med-row"><div class="med-main"><div style="font-size:24px">${id==="morning"?"🌅":id==="noon"?"☀️":id==="evening"?"🌆":"🌙"}</div><div><div class="time">${label}</div><div class="sub">${times[id]}</div></div></div><button class="check ${meds[k][id]?"done":""}" data-slot="${id}">${meds[k][id]?"✓ 飲んだ":"飲んだ"}</button></div>`).join("");
+ document.querySelectorAll(".check").forEach(b=>b.onclick=()=>{meds[k][b.dataset.slot]=!meds[k][b.dataset.slot];save("meds",meds);renderAll()});
+ const n=slots.filter(x=>meds[k][x[0]]).length;
+ $("todayStatus").textContent=n===4?"今日の定期薬はすべて記録済みです。":`今日の服薬：${n} / 4 回記録済み`;
+}
+$("prnBtn").onclick=()=>{prn.push(new Date().toISOString());save("prn",prn);renderAll()};
+$("undoPrn").onclick=()=>{if(prn.length&&confirm("直前の頓服記録を取り消しますか？")){prn.pop();save("prn",prn);renderAll()}};
+function renderPrn(){
+ const k=todayKey(), today=prn.filter(x=>keyDate(new Date(x))===k);
+ $("prnToday").textContent=today.length?`今日の頓服：${today.length}回　最終 ${new Date(today.at(-1)).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})}`:"今日は頓服の記録はありません。";
+ const now=new Date(); const month=prn.filter(x=>{let d=new Date(x);return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()});
+ $("prnCount").textContent=`今月の頓服：${month.length}回`;
+ $("prnHistory").innerHTML=prn.length?prn.slice().reverse().slice(0,50).map(x=>`<div class="hist-item"><span>${new Date(x).toLocaleDateString("ja-JP")}</span><strong>${new Date(x).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})}</strong></div>`).join(""):`<div class="empty">まだ記録がありません。</div>`;
+}
+$("saveVisit").onclick=()=>{visit={date:$("visitDate").value,time:$("visitTime").value,memo:$("visitMemo").value};save("visit",visit);renderVisit()};
+$("clearVisit").onclick=()=>{visit={};save("visit",visit);renderVisit()};
+function renderVisit(){
+ $("visitDate").value=visit.date||"";$("visitTime").value=visit.time||"";$("visitMemo").value=visit.memo||"";
+ if(!visit.date){$("visitInfo").textContent="次回通院日は未設定です。";return}
+ const a=new Date();a.setHours(0,0,0,0);const b=new Date(visit.date+"T00:00:00");const diff=Math.ceil((b-a)/86400000);
+ $("visitInfo").textContent=`${visit.memo?visit.memo+"　":""}${visit.date}${visit.time?" "+visit.time:""}　${diff>0?"あと"+diff+"日":diff===0?"今日です":"通院日を過ぎています"}`;
+}
+function renderTimes(){
+ $("timeSettings").innerHTML=slots.map(([id,label])=>`<div class="med-row"><span>${label}</span><input type="time" id="time_${id}" value="${times[id]}" style="width:130px"></div>`).join("");
+}
+$("saveTimes").onclick=()=>{slots.forEach(([id])=>times[id]=$("time_"+id).value||times[id]);save("times",times);renderAll()};
+$("notifyBtn").onclick=async()=>{if(!("Notification"in window))return alert("このブラウザは通知に対応していません。");let p=await Notification.requestPermission();$("notifyBtn").textContent=p==="granted"?"通知：許可済み":"通知を許可"};
+function notifyCheck(){
+ if(!("Notification"in window)||Notification.permission!=="granted")return;
+ const now=new Date(), hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"), k=todayKey(); meds[k]??={};
+ let sent=load("sentNotify",{});
+ slots.forEach(([id,label])=>{if(hm>=times[id]&&!meds[k][id]&&!sent[k+"_"+id]){new Notification("服薬サポート",{body:`${label}のお薬は飲みましたか？`});sent[k+"_"+id]=true}});
+ save("sentNotify",sent);
+}
+setInterval(notifyCheck,60000);notifyCheck();
+
+function nthWeekday(y,m,weekday,n){let d=new Date(y,m,1),delta=(weekday-d.getDay()+7)%7;return 1+delta+(n-1)*7}
+function vernal(y){return Math.floor(20.8431+0.242194*(y-1980)-Math.floor((y-1980)/4))}
+function autumn(y){return Math.floor(23.2488+0.242194*(y-1980)-Math.floor((y-1980)/4))}
+function holidays(y){
+ let h={}; const add=(m,d,n)=>h[`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`]=n;
+ add(1,1,"元日");add(1,nthWeekday(y,0,1,2),"成人の日");add(2,11,"建国記念の日");add(2,23,"天皇誕生日");add(3,vernal(y),"春分の日");add(4,29,"昭和の日");add(5,3,"憲法記念日");add(5,4,"みどりの日");add(5,5,"こどもの日");add(7,nthWeekday(y,6,1,3),"海の日");add(8,11,"山の日");add(9,nthWeekday(y,8,1,3),"敬老の日");add(9,autumn(y),"秋分の日");add(10,nthWeekday(y,9,1,2),"スポーツの日");add(11,3,"文化の日");add(11,23,"勤労感謝の日");
+ // 国民の休日（祝日に挟まれた平日）
+ let start=new Date(y,0,2),end=new Date(y,11,30);
+ for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){let k=keyDate(d),p=new Date(d);p.setDate(p.getDate()-1);let n=new Date(d);n.setDate(n.getDate()+1);if(!h[k]&&h[keyDate(p)]&&h[keyDate(n)])h[k]="国民の休日"}
+ // 振替休日：日曜祝日の後、最初の非祝日
+ Object.keys({...h}).forEach(k=>{let d=new Date(k+"T00:00:00");if(d.getDay()===0){let x=new Date(d);do{x.setDate(x.getDate()+1)}while(h[keyDate(x)]);if(x.getFullYear()===y)h[keyDate(x)]="振替休日"}});
+ return h;
+}
+let view=new Date();view.setDate(1);
+$("prevMonth").onclick=()=>{view.setMonth(view.getMonth()-1);renderCal()};
+$("nextMonth").onclick=()=>{view.setMonth(view.getMonth()+1);renderCal()};
+function renderCal(){
+ const y=view.getFullYear(),m=view.getMonth(),h=holidays(y);$("calTitle").textContent=`${y}年 ${m+1}月`;
+ let out=["日","月","火","水","木","金","土"].map((x,i)=>`<div class="dow ${i===0?"sun":i===6?"sat":""}">${x}</div>`).join("");
+ const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
+ for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let k=keyDate(d),same=d.getMonth()===m, rec=meds[k]||{},n=slots.filter(x=>rec[x[0]]).length, past=d<new Date(new Date().setHours(0,0,0,0)), cls=n===4?"ok":n>0?"partial":past&&same?"missed":"",hasPrn=prn.some(x=>keyDate(new Date(x))===k),holiday=h[k],week=d.getDay();
+ out+=`<div class="day ${same?"":"other"} ${cls} ${k===todayKey()?"today":""} ${holiday||week===0?"holiday":week===6?"sat":""}" title="${holiday||""}"><div>${d.getDate()}</div>${holiday?`<div class="holiday-name">${holiday}</div>`:""}${hasPrn?'<span class="dot"></span>':""}</div>`}
+ $("calendar").innerHTML=out;
+}
+function renderAll(){renderMeds();renderPrn();renderVisit();renderTimes();renderCal()}
+renderAll();
+
+// バックアップ
+$("exportBtn").onclick=()=>{
+ const data={version:2,exportedAt:new Date().toISOString(),meds,prn,visit,times};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`服薬サポート_バックアップ_${todayKey()}.json`;a.click();URL.revokeObjectURL(a.href);
+};
+$("importFile").onchange=async(e)=>{
+ const f=e.target.files[0]; if(!f)return;
+ try{
+  const data=JSON.parse(await f.text());
+  if(!confirm("現在の記録をバックアップ内容で置き換えますか？"))return;
+  meds=data.meds||{};prn=data.prn||[];visit=data.visit||{};times=data.times||Object.fromEntries(slots.map(x=>[x[0],x[2]]));
+  save("meds",meds);save("prn",prn);save("visit",visit);save("times",times);renderAll();alert("復元しました。");
+ }catch{alert("バックアップファイルを読み込めませんでした。")}
+ e.target.value="";
+};
+// Service Worker登録
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+}
+
+</script>
+</body></html>
